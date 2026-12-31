@@ -21,7 +21,7 @@ int main(int argc, char *argv[]) {
         }
 
         int written;
-        if (strcmp(argv[argidx], "--help") == 0) {
+        if (!(strcmp(argv[argidx], "--help") && strcmp(argv[argidx], "-h"))) {
             written = printf(
                 "Usage: %s [OPTION] [--] [STRING]...\n"
                 "\n"
@@ -31,7 +31,7 @@ int main(int argc, char *argv[]) {
                 "\n"
                 , argv[0]
             );
-        } else if (strcmp(argv[argidx], "--version") == 0) {
+        } else if (!(strcmp(argv[argidx], "--version") && strcmp(argv[argidx], "-v"))) {
             written = printf(
                 "yes (boreutils) %d.%d\n"
                 "Copyright (c) 2027 dxdxffg\n"
