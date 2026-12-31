@@ -1,0 +1,68 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")/../.."
+mkdir -p build
+tmp=$(mktemp -d "$PWD/build/yes.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+
+"${CC:-gcc}" -O2 -o "$tmp/yes" src/yes.c
+cd "$tmp"
+
+fail() {
+    printf 'FAIL: %s\n' "$1" >&2
+    exit 1
+}
+
+check_output() {
+    name=$1
+    printf '%s\n' "$2" "$2" "$2" >expected
+    shift 2
+
+    # Limit by bytes so even a missing newline cannot flood the output file.
+    timeout 5 ./yes "$@" 2>err | head -c "$(wc -c <expected)" >actual
+    cmp expected actual || fail "$name"
+    [ ! -s err ] || fail "$name wrote to stderr"
+    printf 'ok - %s\n' "$name"
+}
+
+check_options() {
+    for option in "$1" "$2"; do
+        timeout 5 ./yes "$option" >"out$option" 2>err || fail "$option failed"
+        [ ! -s err ] || fail "$option wrote to stderr"
+    done
+    grep -Eq "$3" "out$1" || fail "unexpected output for $1"
+    cmp "out$1" "out$2" || fail "$1 and $2 differ"
+    printf 'ok - %s and %s\n' "$1" "$2"
+}
+
+check_output 'default' 'y'
+check_output 'single argument' 'hello' hello
+check_output 'multiple arguments' 'hello world' hello world
+check_output 'empty argument' '' ''
+check_output 'spaces and empty arguments' 'a b  c' 'a b' '' c
+check_output 'separator alone' 'y' --
+check_output 'literal options' '--help -v --' -- --help -v --
+check_output 'separator after text' 'hello --version' hello -- --version
+
+long=$(printf '%016384d' 0)
+check_output 'long line' "start $long end" start "$long" end
+
+ulimit -f 128
+check_options --help -h '^Usage: '
+check_options --version -v '^yes \(boreutils\) [0-9]+\.[0-9]+$'
+
+status=0
+timeout 5 ./yes --unknown >out 2>err || status=$?
+[ "$status" -eq 1 ] || fail "--unknown exited with $status, expected 1"
+[ ! -s out ] || fail '--unknown wrote to stdout'
+grep -Fq "Unknown option '--unknown'" err || fail 'missing error for --unknown'
+printf 'ok - unknown option\n'
+
+if [ -c /dev/full ] && [ -w /dev/full ]; then
+    status=0
+    timeout 5 ./yes >/dev/full 2>err || status=$?
+    [ "$status" -eq 1 ] || fail "write error exited with $status, expected 1"
+    printf 'ok - write error\n'
+fi
