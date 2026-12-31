@@ -20,7 +20,6 @@ check_output() {
     printf '%s\n' "$2" "$2" "$2" >expected
     shift 2
 
-    # Limit by bytes so even a missing newline cannot flood the output file.
     timeout 5 ./yes "$@" 2>err | head -c "$(wc -c <expected)" >actual
     cmp expected actual || fail "$name"
     [ ! -s err ] || fail "$name wrote to stderr"
