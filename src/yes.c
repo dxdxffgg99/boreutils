@@ -6,6 +6,8 @@
  * See the LICENSE file for details.
  */
 
+#include <errno.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,7 +29,26 @@
     "Copyright (C) 2027 dxdxffg\n"                                             \
     "License RPL-1.5: Reciprocal Public License 1.5.\n"
 
+static void close_stdout(void) {
+    const int saved_errno = errno;
+    const bool write_failed = ferror(stdout) != 0;
+
+    if (fclose(stdout) == 0) {
+        if (!write_failed)
+            return;
+        errno = saved_errno ? saved_errno : EIO;
+    }
+
+    perror("yes: write error");
+    _Exit(EXIT_FAILURE);
+}
+
 int main(int argc, char *argv[]) {
+    if (atexit(close_stdout) != 0) {
+        fputs("yes: could not register stdout cleanup\n", stderr);
+        return EXIT_FAILURE;
+    }
+
     for (int argidx = 1; argidx < argc; argidx++) {
         if (strcmp(argv[argidx], "--") == 0) {
             memmove(argv + argidx, argv + argidx + 1,
@@ -36,30 +57,21 @@ int main(int argc, char *argv[]) {
             break;
         }
 
-        int written;
         if (!(strcmp(argv[argidx], "--help") && strcmp(argv[argidx], "-h"))) {
-            written = printf(HELP_MESSAGE, argv[0]);
+            printf(HELP_MESSAGE, argv[0]);
+            return EXIT_SUCCESS;
         }
-        else if (!(strcmp(argv[argidx], "--version") &&
-                   strcmp(argv[argidx], "-v"))) {
-            written = printf(VERSION_MESSAGE, MAJOR_VERSION, MINOR_VERSION);
+        if (!(strcmp(argv[argidx], "--version") && strcmp(argv[argidx], "-v"))) {
+            printf(VERSION_MESSAGE, MAJOR_VERSION, MINOR_VERSION);
+            return EXIT_SUCCESS;
         }
-        else if (strncmp(argv[argidx], "--", 2) == 0) {
+        if (strncmp(argv[argidx], "--", 2) == 0) {
             fprintf(stderr,
                     "%s: Unknown option '%s'\n"
                     "Try '%s --help' for more information.\n",
                     argv[0], argv[argidx], argv[0]);
             return EXIT_FAILURE;
         }
-        else {
-            continue;
-        }
-
-        if (written < 0 || fflush(stdout) == EOF) {
-            perror("yes: write error");
-            return EXIT_FAILURE;
-        }
-        return EXIT_SUCCESS;
     }
 
     for (;;) {

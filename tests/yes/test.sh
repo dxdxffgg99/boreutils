@@ -62,8 +62,13 @@ grep -Fq "Unknown option '--unknown'" err || fail 'missing error for --unknown'
 printf 'ok - unknown option\n'
 
 if [ -c /dev/full ] && [ -w /dev/full ]; then
-    status=0
-    timeout 5 "$yes" >/dev/full 2>err || status=$?
-    [ "$status" -eq 1 ] || fail "write error exited with $status, expected 1"
-    printf 'ok - write error\n'
+    for mode in default hello --help --version; do
+        set -- "$mode"
+        [ "$mode" != default ] || set --
+        status=0
+        timeout 5 "$yes" "$@" >/dev/full 2>err || status=$?
+        [ "$status" -eq 1 ] || fail "$mode: write error exited with $status, expected 1"
+        grep -Fq 'yes: write error' err || fail "$mode: missing write error message"
+        printf 'ok - write error (%s)\n' "$mode"
+    done
 fi
