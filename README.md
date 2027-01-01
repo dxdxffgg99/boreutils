@@ -5,10 +5,10 @@ Pick what you need and compile it yourself.
 
 ## Build and test
 
-You'll need GNU Make and a C compiler. Running tests also requires GNU `timeout`.
-
-On macOS, install `coreutils` with Homebrew and add
-`$(brew --prefix coreutils)/libexec/gnubin` to your `PATH`.
+You'll need GNU Make (`make` or `gmake`) and a C compiler. Running the tests
+also requires GNU `timeout` and `head` from GNU coreutils. The tests recognize
+both the plain names and the `gtimeout`/`ghead` names used on some systems.
+On macOS, install `coreutils` with Homebrew.
 
 ```sh
 make             # Build everything
@@ -31,6 +31,10 @@ warnings, use a compiler that supports `-std=c23`:
 make test-standards CC=gcc
 make test-standards CC=clang
 ```
+
+CI is configured to run this suite on Ubuntu (glibc), Alpine (musl), macOS,
+FreeBSD, OpenBSD, NetBSD, DragonFlyBSD, Oracle Solaris, OmniOS, and OpenIndiana.
+AIX and HP-UX are not covered by the hosted jobs.
 
 Each `src/<name>.c` is compiled into `build/<name>`.
 
