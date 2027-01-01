@@ -51,9 +51,11 @@ int main(int argc, char *argv[]) {
     const char *option = argc == 2 ? argv[1] : "";
     if (strcmp(option, "--help") == 0 || strcmp(option, "-h") == 0) {
         printf(help_message, argv[0]);
-    } else if (strcmp(option, "--version") == 0 || strcmp(option, "-v") == 0) {
+    }
+    else if (strcmp(option, "--version") == 0 || strcmp(option, "-v") == 0) {
         printf(version_message, MAJOR_VERSION, MINOR_VERSION);
-    } else {
+    }
+    else {
         const bool no_newline = argc > 1 && strcmp(argv[1], "-n") == 0;
         const int first = no_newline ? 2 : 1;
 

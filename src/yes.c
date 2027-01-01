@@ -61,7 +61,8 @@ int main(int argc, char *argv[]) {
             printf(HELP_MESSAGE, argv[0]);
             return EXIT_SUCCESS;
         }
-        if (!(strcmp(argv[argidx], "--version") && strcmp(argv[argidx], "-v"))) {
+        if (!(strcmp(argv[argidx], "--version") &&
+              strcmp(argv[argidx], "-v"))) {
             printf(VERSION_MESSAGE, MAJOR_VERSION, MINOR_VERSION);
             return EXIT_SUCCESS;
         }
