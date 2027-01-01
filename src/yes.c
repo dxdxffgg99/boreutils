@@ -15,6 +15,7 @@
 
 #define HELP_MESSAGE                                                           \
     "Usage: %s [OPTION] [--] [STRING]...\n"                                    \
+    "Repeatedly output a line with all specified STRING(s), or 'y'.\n"         \
     "\n"                                                                       \
     "  --help, -h      display this help and exit\n"                           \
     "  --version, -v   output version information and exit\n"                  \
@@ -24,7 +25,7 @@
 #define VERSION_MESSAGE                                                        \
     "yes (boreutils) %d.%d\n"                                                  \
     "Copyright (C) 2027 dxdxffg\n"                                             \
-    "License MPL-2.0: Mozilla Public License Version 2.0\n"
+    "License RPL-1.5: Reciprocal Public License 1.5.\n"
 
 int main(int argc, char *argv[]) {
     for (int argidx = 1; argidx < argc; argidx++) {
@@ -61,44 +62,16 @@ int main(int argc, char *argv[]) {
         return EXIT_SUCCESS;
     }
 
-    static char buffer[BUFSIZ];
-    size_t used = 0;
-
-    if (argc <= 1) {
-        buffer[used++] = 'y';
-        buffer[used++] = '\n';
-    }
-
-    int i;
-    for (i = 1; i < argc; i++) {
-        const size_t length = strlen(argv[i]);
-        if (length >= sizeof buffer - used)
-            break;
-
-        memcpy(buffer + used, argv[i], length);
-        used += length;
-        buffer[used++] = i == argc - 1 ? '\n' : ' ';
-    }
-
-    if (i < argc) {
-        for (;;) {
-            for (i = 1; i < argc; i++) {
-                if (fputs(argv[i], stdout) == EOF ||
-                    putchar(i == argc - 1 ? '\n' : ' ') == EOF)
-                    return EXIT_FAILURE;
-            }
-        }
-    }
-
-    const size_t line_length = used;
-    while (sizeof buffer - used >= line_length) {
-        memcpy(buffer + used, buffer, line_length);
-        used += line_length;
-    }
-
     for (;;) {
-        if (fwrite(buffer, 1, used, stdout) != used) {
-            return EXIT_FAILURE;
+        if (argc <= 1) {
+            if (puts("y") == EOF)
+                return EXIT_FAILURE;
+            continue;
+        }
+
+        for (int i = 1; i < argc; i++) {
+            if (printf("%s%c", argv[i], i == argc - 1 ? '\n' : ' ') < 0)
+                return EXIT_FAILURE;
         }
     }
 }
