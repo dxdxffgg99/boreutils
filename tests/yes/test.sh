@@ -13,6 +13,7 @@ tmp=$(mktemp -d "$PWD/build/yes.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
 cd "$tmp"
+mkfifo stream
 
 fail() {
     printf 'FAIL: %s\n' "$1" >&2
@@ -24,9 +25,28 @@ check_output() {
     printf '%s\n' "$2" "$2" "$2" >expected
     shift 2
 
-    "$timeout_bin" 5 "$yes" "$@" 2>err | "$head_bin" -c "$(wc -c <expected)" >actual
+    bytes=$(wc -c <expected)
+    "$timeout_bin" 5 "$yes" "$@" >stream 2>err &
+    producer=$!
+    sample_status=0
+    status=0
+
+    # Keep the FIFO open until yes stops, even after head has read its sample.
+    # Closing it early can produce EPIPE if the runner inherits SIGPIPE ignored.
+    {
+        "$head_bin" -c "$bytes" >actual || sample_status=$?
+        kill -TERM "$producer" 2>/dev/null || :
+        wait "$producer" 2>/dev/null || status=$?
+    } <stream
+
+    if [ -s err ]; then
+        cat err >&2
+        fail "$name wrote to stderr"
+    fi
+    [ "$sample_status" -eq 0 ] || fail "$name could not read output"
+    [ "$(kill -l "$status" 2>/dev/null)" = TERM ] ||
+        fail "$name: producer exited with status $status instead of SIGTERM"
     cmp expected actual || fail "$name"
-    [ ! -s err ] || fail "$name wrote to stderr"
     printf 'ok - %s\n' "$name"
 }
 
