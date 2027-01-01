@@ -20,7 +20,8 @@ fail() {
 
 check_output() {
     name=$1
-    printf '%b' "$2" >expected
+    # Use a fixed test format: some shells truncate %b at an embedded NUL.
+    printf "$2" >expected
     shift 2
 
     "$printf_bin" "$@" >actual 2>err || fail "$name failed"
@@ -48,11 +49,11 @@ check_failure 'invalid dynamic width' '%*s' nope abc
 check_failure 'out-of-range dynamic precision' '%.*s' 99999999999999999999 abc
 
 check_output 'format hexadecimal and octal byte escapes' \
-    'AB\00043\0000C' '\x41\102\x4\63\000C'
+    'AB\0043\000C' '\x41\102\x4\63\000C'
 check_output 'unknown format escape and trailing backslash' \
-    '\\%s\\' '\%s\'
+    '\\%%s\\' '\%s\'
 check_output 'argument escapes and embedded NUL' \
-    'AB\0000\n\\z|%s' '%b|%b' '\x41\0102\0\n\z' '%s'
+    'AB\000\n\\z|%%s' '%b|%b' '\x41\0102\0\n\z' '%s'
 check_output 'stop output from %b' 'before:abc' 'before:%b:after' 'abc\cdef' again
 check_output 'stop output from format' 'abc' 'abc\c%s' again
 check_failure 'invalid hex escape in format' '\xZ'
@@ -67,7 +68,7 @@ sh -c "printf '<%s>' $quoted" >actual || fail '%q shell parsing'
 cmp expected actual || fail '%q round trip'
 printf 'ok - %%q round trip\n'
 
-check_output 'default wide character and string' '[\0000][]' '[%lc][%ls]'
+check_output 'default wide character and string' '[\000][]' '[%lc][%ls]'
 
 utf8_locale=$(locale -a | LC_ALL=C awk 'tolower($0) ~ /utf-?8/ {print; exit}')
 if [ -n "$utf8_locale" ]; then
