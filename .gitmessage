@@ -1,0 +1,14 @@
+
+# <type>(<scope>): <description>
+#
+# Types:
+#   add       Add feature or file
+#   fix       Fix a bug
+#   perf      Improve performance
+#   refactor  Refactor existing code
+#   docs      Update documentation
+#   style     Change formatting
+#   test      Add or update tests
+#   build     Update the build system
+#   ci        Update CI configuration
+#   chore     Miscellaneous changes
