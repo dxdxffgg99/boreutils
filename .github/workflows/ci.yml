@@ -37,8 +37,4 @@ jobs:
       - name: Run tests
         env:
           CC: ${{ matrix.cc }}
-        run: |
-          for script in tests/*/test.sh; do
-            echo "Running $script"
-            sh "$script"
-          done
+        run: make test

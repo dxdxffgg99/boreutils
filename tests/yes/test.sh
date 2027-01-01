@@ -2,12 +2,14 @@
 set -eu
 
 cd "$(dirname "$0")/../.."
-mkdir -p build
+if [ "$#" -eq 0 ]; then
+    make build/yes
+fi
+yes=${1:-"$PWD/build/yes"}
+
 tmp=$(mktemp -d "$PWD/build/yes.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
-
-"${CC:-gcc}" -O2 -o "$tmp/yes" src/yes.c
 cd "$tmp"
 
 fail() {
@@ -20,7 +22,7 @@ check_output() {
     printf '%s\n' "$2" "$2" "$2" >expected
     shift 2
 
-    timeout 5 ./yes "$@" 2>err | head -c "$(wc -c <expected)" >actual
+    timeout 5 "$yes" "$@" 2>err | head -c "$(wc -c <expected)" >actual
     cmp expected actual || fail "$name"
     [ ! -s err ] || fail "$name wrote to stderr"
     printf 'ok - %s\n' "$name"
@@ -28,7 +30,7 @@ check_output() {
 
 check_options() {
     for option in "$1" "$2"; do
-        timeout 5 ./yes "$option" >"out$option" 2>err || fail "$option failed"
+        timeout 5 "$yes" "$option" >"out$option" 2>err || fail "$option failed"
         [ ! -s err ] || fail "$option wrote to stderr"
     done
     grep -Eq "$3" "out$1" || fail "unexpected output for $1"
@@ -53,7 +55,7 @@ check_options --help -h '^Usage: '
 check_options --version -v '^yes \(boreutils\) [0-9]+\.[0-9]+$'
 
 status=0
-timeout 5 ./yes --unknown >out 2>err || status=$?
+timeout 5 "$yes" --unknown >out 2>err || status=$?
 [ "$status" -eq 1 ] || fail "--unknown exited with $status, expected 1"
 [ ! -s out ] || fail '--unknown wrote to stdout'
 grep -Fq "Unknown option '--unknown'" err || fail 'missing error for --unknown'
@@ -61,7 +63,7 @@ printf 'ok - unknown option\n'
 
 if [ -c /dev/full ] && [ -w /dev/full ]; then
     status=0
-    timeout 5 ./yes >/dev/full 2>err || status=$?
+    timeout 5 "$yes" >/dev/full 2>err || status=$?
     [ "$status" -eq 1 ] || fail "write error exited with $status, expected 1"
     printf 'ok - write error\n'
 fi

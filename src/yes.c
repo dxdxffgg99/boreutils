@@ -13,6 +13,19 @@
 #define MAJOR_VERSION 0
 #define MINOR_VERSION 1
 
+#define HELP_MESSAGE \
+    "Usage: %s [OPTION] [--] [STRING]...\n"                    \
+    "\n"                                                       \
+    "  --help, -h      display this help and exit\n"           \
+    "  --version, -v   output version information and exit\n"  \
+    "  --              treat remaining arguments as strings\n" \
+    "\n"                                                       \
+
+#define VERSION_MESSAGE \
+    "yes (boreutils) %d.%d\n"                                  \
+    "Copyright (C) 2027 dxdxffg\n"                             \
+    "License MPL-2.0: Mozilla Public License Version 2.0\n"    \
+
 int main(int argc, char *argv[]) {
     for (int argidx = 1; argidx < argc; argidx++) {
         if (strcmp(argv[argidx], "--") == 0) {
@@ -25,20 +38,12 @@ int main(int argc, char *argv[]) {
         int written;
         if (!(strcmp(argv[argidx], "--help") && strcmp(argv[argidx], "-h"))) {
             written = printf(
-                "Usage: %s [OPTION] [--] [STRING]...\n"
-                "\n"
-                "  --help, -h      display this help and exit\n"
-                "  --version, -v   output version information and exit\n"
-                "  --              treat remaining arguments as strings\n"
-                "\n"
+                HELP_MESSAGE
                 , argv[0]
             );
         } else if (!(strcmp(argv[argidx], "--version") && strcmp(argv[argidx], "-v"))) {
             written = printf(
-                "yes (boreutils) %d.%d\n"
-                "Copyright (C) 2027 dxdxffg\n"
-                "License MPL-2.0: Mozilla Public License Version 2.0\n"
-                , MAJOR_VERSION, MINOR_VERSION
+                VERSION_MESSAGE, MAJOR_VERSION, MINOR_VERSION
             );
         } else if (strncmp(argv[argidx], "--", 2) == 0) {
             fprintf(stderr,
