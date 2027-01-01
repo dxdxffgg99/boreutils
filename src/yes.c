@@ -1,7 +1,9 @@
 /*
- * This Source Code Form is subject to the terms of the Mozilla Public
- * License, v. 2.0. If a copy of the MPL was not distributed with this
- * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ * Copyright (C) 2027 dxdxffgg99
+ * SPDX-License-Identifier: RPL-1.5
+ *
+ * This file is licensed under the Reciprocal Public License 1.5.
+ * See the LICENSE file for details.
  */
 
 #include <stdio.h>
@@ -34,7 +36,7 @@ int main(int argc, char *argv[]) {
         } else if (!(strcmp(argv[argidx], "--version") && strcmp(argv[argidx], "-v"))) {
             written = printf(
                 "yes (boreutils) %d.%d\n"
-                "Copyright (c) 2027 dxdxffg\n"
+                "Copyright (C) 2027 dxdxffg\n"
                 "License MPL-2.0: Mozilla Public License Version 2.0\n"
                 , MAJOR_VERSION, MINOR_VERSION
             );
