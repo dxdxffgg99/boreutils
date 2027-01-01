@@ -24,6 +24,14 @@ Use `-B` to force a rebuild when changing compilers or flags.
 make -B test CC=clang
 ```
 
+To rebuild and run the full suite in C99, C11, C17, and C23 modes with strict
+warnings, use a compiler that supports `-std=c23`:
+
+```sh
+make test-standards CC=gcc
+make test-standards CC=clang
+```
+
 Each `src/<name>.c` is compiled into `build/<name>`.
 
 If `tests/<name>/test.sh` exists, `make test` runs it with the absolute path to the executable.

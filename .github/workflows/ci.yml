@@ -15,9 +15,9 @@ jobs:
       matrix:
         include:
           - os: ubuntu-24.04
-            cc: gcc
+            cc: gcc-14
           - os: ubuntu-24.04
-            cc: clang
+            cc: clang-19
           - os: macos-26
             cc: gcc-15
           - os: macos-26
@@ -34,15 +34,31 @@ jobs:
           brew install coreutils
           echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
 
-      - name: Run tests with strict compiler warnings on Linux
+      - name: Install a C23 compiler on Ubuntu
         if: runner.os == 'Linux'
         env:
           CC: ${{ matrix.cc }}
-          CFLAGS: '-O2 -Wall -Wextra -Wpedantic -Werror'
-        run: make test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y "$CC"
 
-      - name: Run tests on macOS
-        if: runner.os == 'macOS'
+      - name: Run C99 through C23 tests
         env:
           CC: ${{ matrix.cc }}
-        run: make test
+        run: make test-standards
+
+  alpine:
+    name: Test (Alpine Linux, musl)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run C99 through C23 tests on Alpine
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src alpine:3.23 sh -ec '
+            apk add --no-cache build-base coreutils musl-locales
+            make test-standards CC=gcc
+          '

@@ -1,0 +1,82 @@
+name: Unix VM CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  bsd:
+    name: Test (${{ matrix.os }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [FreeBSD, NetBSD, DragonFlyBSD]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: FreeBSD
+        if: matrix.os == 'FreeBSD'
+        uses: vmactions/freebsd-vm@6039daf7922cbb2e6f15e364505b13e777a06c45 # v1.6.2
+        with:
+          copyback: 'false'
+          prepare: pkg install -y gmake coreutils
+          run: PATH="/usr/local/bin:$PATH" gmake test-standards CC=clang
+
+      - name: NetBSD
+        if: matrix.os == 'NetBSD'
+        uses: vmactions/netbsd-vm@21339cf88be0feed8dbf0021713e38f0af80efb0 # v1.5.5
+        with:
+          copyback: 'false'
+          prepare: /usr/sbin/pkg_add gmake coreutils clang
+          run: PATH="/usr/pkg/bin:$PATH" gmake test-standards CC=/usr/pkg/bin/clang
+
+      - name: DragonFlyBSD
+        if: matrix.os == 'DragonFlyBSD'
+        uses: vmactions/dragonflybsd-vm@e9e83dd4b7e413e002ff2a651fa8061f292fb50e # v1.3.6
+        with:
+          copyback: 'false'
+          prepare: pkg install -y gmake coreutils llvm19
+          run: PATH="/usr/local/bin:$PATH" gmake test-standards CC=clang19
+
+  system-v:
+    name: Test (${{ matrix.os }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [Oracle Solaris, OmniOS, OpenIndiana]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Oracle Solaris
+        if: matrix.os == 'Oracle Solaris'
+        uses: vmactions/solaris-vm@0789af046d9216799cc19b0e364ca8a2271ed532 # v1.4.3
+        with:
+          release: '11.4-gcc-14'
+          copyback: 'false'
+          prepare: pkg install --accept developer/build/gnu-make file/gnu-coreutils || [ "$?" -eq 4 ]
+          run: PATH="/usr/gnu/bin:$PATH" gmake test-standards CC=/usr/gcc/14/bin/gcc
+
+      - name: OmniOS
+        if: matrix.os == 'OmniOS'
+        uses: vmactions/omnios-vm@1995d6b3842e005f2cfde74b9c49d44139fc21cb # v1.3.9
+        with:
+          copyback: 'false'
+          prepare: pkg install developer/build/gnu-make file/gnu-coreutils developer/gcc14 || [ "$?" -eq 4 ]
+          run: PATH="/usr/gnu/bin:$PATH" gmake test-standards CC=/opt/gcc-14/bin/gcc
+
+      - name: OpenIndiana
+        if: matrix.os == 'OpenIndiana'
+        uses: vmactions/openindiana-vm@2a1c91e17bbf79558ea94ae96e523e72ea796f0c # v1.2.1
+        with:
+          copyback: 'false'
+          prepare: pkg install developer/build/gnu-make file/gnu-coreutils developer/gcc-14 || [ "$?" -eq 4 ]
+          run: PATH="/usr/gnu/bin:$PATH" gmake test-standards CC=/usr/gcc/14/bin/gcc

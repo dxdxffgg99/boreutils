@@ -4,7 +4,7 @@ PROGRAMS := $(patsubst src/%.c,build/%,$(wildcard src/*.c))
 TESTS := $(patsubst tests/%/test.sh,test/%,$(wildcard tests/*/test.sh))
 TEST_ALIASES := $(patsubst test/%,test-%,$(TESTS))
 
-.PHONY: all test $(TESTS) $(TEST_ALIASES) clean
+.PHONY: all test test-standards $(TESTS) $(TEST_ALIASES) clean
 
 all: $(PROGRAMS)
 
@@ -15,6 +15,12 @@ build:
 	mkdir -p $@
 
 test: all $(TESTS)
+
+test-standards:
+	+@set -e; for standard in c99 c11 c17 c23; do \
+		printf '\n==> %s: %s\n' "$(CC)" "$$standard"; \
+		$(MAKE) -B test CFLAGS="$(CFLAGS) -std=$$standard -Wall -Wextra -Wpedantic -Werror"; \
+	done
 
 $(TEST_ALIASES): test-%: test/%
 

@@ -6,6 +6,8 @@ if [ "$#" -eq 0 ]; then
     make build/yes
 fi
 yes=${1:-"$PWD/build/yes"}
+timeout_bin=$(command -v gtimeout || command -v timeout)
+head_bin=$(command -v ghead || command -v head)
 
 tmp=$(mktemp -d "$PWD/build/yes.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
@@ -22,7 +24,7 @@ check_output() {
     printf '%s\n' "$2" "$2" "$2" >expected
     shift 2
 
-    timeout 5 "$yes" "$@" 2>err | head -c "$(wc -c <expected)" >actual
+    "$timeout_bin" 5 "$yes" "$@" 2>err | "$head_bin" -c "$(wc -c <expected)" >actual
     cmp expected actual || fail "$name"
     [ ! -s err ] || fail "$name wrote to stderr"
     printf 'ok - %s\n' "$name"
@@ -30,7 +32,7 @@ check_output() {
 
 check_options() {
     for option in "$1" "$2"; do
-        timeout 5 "$yes" "$option" >"out$option" 2>err || fail "$option failed"
+        "$timeout_bin" 5 "$yes" "$option" >"out$option" 2>err || fail "$option failed"
         [ ! -s err ] || fail "$option wrote to stderr"
     done
     grep -Eq "$3" "out$1" || fail "unexpected output for $1"
@@ -55,7 +57,7 @@ check_options --help -h '^Usage: '
 check_options --version -v '^yes \(boreutils\) [0-9]+\.[0-9]+$'
 
 status=0
-timeout 5 "$yes" --unknown >out 2>err || status=$?
+"$timeout_bin" 5 "$yes" --unknown >out 2>err || status=$?
 [ "$status" -eq 1 ] || fail "--unknown exited with $status, expected 1"
 [ ! -s out ] || fail '--unknown wrote to stdout'
 grep -Fq "Unknown option '--unknown'" err || fail 'missing error for --unknown'
@@ -66,7 +68,7 @@ if [ -c /dev/full ] && [ -w /dev/full ]; then
         set -- "$mode"
         [ "$mode" != default ] || set --
         status=0
-        timeout 5 "$yes" "$@" >/dev/full 2>err || status=$?
+        "$timeout_bin" 5 "$yes" "$@" >/dev/full 2>err || status=$?
         [ "$status" -eq 1 ] || fail "$mode: write error exited with $status, expected 1"
         grep -Fq 'yes: write error' err || fail "$mode: missing write error message"
         printf 'ok - write error (%s)\n' "$mode"

@@ -21,11 +21,4 @@ jobs:
           release: '7.9'
           copyback: 'false'
           prepare: pkg_add gmake coreutils
-          run: |
-            set -eu
-            tools=$(mktemp -d)
-            trap 'rm -rf "$tools"' EXIT
-            # The test scripts expect the GNU commands without a g prefix.
-            ln -s /usr/local/bin/ghead "$tools/head"
-            ln -s /usr/local/bin/gtimeout "$tools/timeout"
-            PATH="$tools:$PATH" gmake test CC=clang
+          run: PATH="/usr/local/bin:$PATH" gmake test-standards CC=clang
