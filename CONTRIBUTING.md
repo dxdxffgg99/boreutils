@@ -28,6 +28,7 @@ Use `make clean` to remove the build directory.
 ## Code Style
 
 Just run clang-format
+
 ```sh
 find src tests -type f \( -name '*.c' -o -name '*.h' \) -exec clang-format -i {} +
 ```
