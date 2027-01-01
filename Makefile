@@ -1,9 +1,10 @@
 CFLAGS ?= -O2
 
 PROGRAMS := $(patsubst src/%.c,build/%,$(wildcard src/*.c))
-TESTS := $(patsubst tests/%/test.sh,test-%,$(wildcard tests/*/test.sh))
+TESTS := $(patsubst tests/%/test.sh,test/%,$(wildcard tests/*/test.sh))
+TEST_ALIASES := $(patsubst test/%,test-%,$(TESTS))
 
-.PHONY: all test $(TESTS) clean
+.PHONY: all test $(TESTS) $(TEST_ALIASES) clean
 
 all: $(PROGRAMS)
 
@@ -15,7 +16,9 @@ build:
 
 test: all $(TESTS)
 
-$(TESTS): test-%: build/%
+$(TEST_ALIASES): test-%: test/%
+
+$(TESTS): test/%: build/%
 	sh tests/$*/test.sh "$(abspath $<)"
 
 clean:
