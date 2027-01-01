@@ -1,4 +1,7 @@
 BasedOnStyle: LLVM
 IndentWidth: 4
-ColumnLimit: 111
+ColumnLimit: 80
 AllowShortFunctionsOnASingleLine: None
+BreakBeforeBraces: Custom
+BraceWrapping:
+  BeforeElse: true
