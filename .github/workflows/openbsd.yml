@@ -1,0 +1,31 @@
+name: OpenBSD CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  openbsd:
+    name: Test (OpenBSD 7.9, clang)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run tests in an OpenBSD VM
+        uses: vmactions/openbsd-vm@e134fcc94e49365caeaf8934e490b79381d4b1b4 # v1.5.0
+        with:
+          release: '7.9'
+          copyback: 'false'
+          prepare: pkg_add gmake coreutils
+          run: |
+            set -eu
+            tools=$(mktemp -d)
+            trap 'rm -rf "$tools"' EXIT
+            # The test scripts expect the GNU commands without a g prefix.
+            ln -s /usr/local/bin/ghead "$tools/head"
+            ln -s /usr/local/bin/gtimeout "$tools/timeout"
+            PATH="$tools:$PATH" gmake test CC=clang
